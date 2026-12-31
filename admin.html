@@ -55,20 +55,50 @@ nav button.on{background:#17130d;color:#fff}
 <nav id="tabs" hidden><button id="nav-products" class="on">Products</button><button id="nav-add">+ Add cloth</button></nav>
 <script>
 const SB="https://eyscuuhyxvoaonujfiut.supabase.co",ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV5c2N1dWh5eHZvYW9udWpmaXV0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyMjUzNTUsImV4cCI6MjEwOTgwMTM1NX0.NLYSd8ESYN6G0Njao9d_yNYo54iqJNBQ058TW-kQNRg";
-let token=localStorage.hom_token||"",products=[],imageUrl="";
+let token=localStorage.hom_token||"",refreshToken=localStorage.hom_refresh||"",products=[],imageUrl="",loaded=false;
 const $=id=>document.getElementById(id),H=()=>({apikey:ANON,Authorization:"Bearer "+(token||ANON),"Content-Type":"application/json"});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function auth(kind){const r=await fetch(SB+"/auth/v1/"+kind,{method:"POST",headers:H(),body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});const d=await r.json();if(d.access_token){token=d.access_token;localStorage.hom_token=token;show()}else $("authmsg").textContent=d.msg||d.message||"Check email to confirm account, then sign in."}
+function saveSession(d){if(d.access_token){token=d.access_token;localStorage.hom_token=token}if(d.refresh_token){refreshToken=d.refresh_token;localStorage.hom_refresh=refreshToken}}
+function clearSession(){token="";refreshToken="";localStorage.removeItem("hom_token");localStorage.removeItem("hom_refresh")}
+function tokenExpired(t){try{let b=t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";const p=JSON.parse(atob(b));return !p.exp||p.exp*1000<Date.now()+30000}catch(e){return true}}
+async function refreshSession(){if(!refreshToken)return false;
+ try{const r=await fetch(SB+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:ANON,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:refreshToken})});
+ const d=await r.json();if(r.ok&&d.access_token){saveSession(d);return true}}catch(e){}
+ return false}
+async function apiFetch(url,opts={}){const run=()=>fetch(url,{...opts,headers:{...H(),...(opts.headers||{})}});
+ let r=await run();
+ if(r.status===401&&refreshToken&&await refreshSession())r=await run();
+ return r}
+function sessionExpired(){clearSession();$("tabs").hidden=true;$("logout").hidden=true;$("tab-products").hidden=true;$("tab-add").hidden=true;$("auth").hidden=false;
+ $("authmsg").textContent="Session expired. Sign in again — your cloth and prices are safe."}
+async function auth(kind){$("authmsg").textContent="Please wait...";
+ try{const r=await fetch(SB+"/auth/v1/"+kind,{method:"POST",headers:H(),body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});const d=await r.json();
+ if(d.access_token){saveSession(d);show()}else $("authmsg").textContent=d.msg||d.message||"Check email to confirm account, then sign in."}
+ catch(e){$("authmsg").textContent="Network problem. Try again."}}
 $("login").onclick=()=>auth("token?grant_type=password");$("signup").onclick=()=>auth("signup");
-$("logout").onclick=()=>{token="";localStorage.removeItem("hom_token");location.reload()};
+$("logout").onclick=()=>{clearSession();location.reload()};
 function tab(which){$("tab-products").hidden=which!=="products";$("tab-add").hidden=which!=="add";$("nav-products").classList.toggle("on",which==="products");$("nav-add").classList.toggle("on",which==="add");scrollTo(0,0)}
 $("nav-products").onclick=()=>tab("products");
 $("nav-add").onclick=()=>{resetForm();tab("add")};
 $("cancel").onclick=()=>tab("products");
 async function show(){$("auth").hidden=true;$("tabs").hidden=false;$("logout").hidden=false;tab("products");load()}
-async function load(){const r=await fetch(SB+"/rest/v1/hom_products?select=*&order=sort_order.asc,created_at.desc",{headers:H()});const d=await r.json();products=Array.isArray(d)?d:[];
- const cats=[...new Set(products.map(p=>p.category).filter(Boolean))].sort();const cur=$("catfilter").value;
- $("catfilter").innerHTML='<option value="">All</option>'+cats.map(c=>`<option ${c===cur?"selected":""}>${esc(c)}</option>`).join("");render()}
+async function load(){
+ if(!loaded){$("count").textContent="Loading cloth...";$("list").innerHTML='<div class="empty">Loading...</div>'}
+ for(let attempt=0;attempt<3;attempt++){
+  try{
+   if(token&&tokenExpired(token)&&refreshToken)await refreshSession();
+   const r=await apiFetch(SB+"/rest/v1/hom_products?select=*&order=sort_order.asc,created_at.desc");
+   if(r.status===401){sessionExpired();return}
+   const d=await r.json();
+   if(!r.ok||!Array.isArray(d))throw new Error("load failed");
+   products=d;loaded=true;
+   const cats=[...new Set(products.map(p=>p.category).filter(Boolean))].sort();const cur=$("catfilter").value;
+   $("catfilter").innerHTML='<option value="">All</option>'+cats.map(c=>`<option ${c===cur?"selected":""}>${esc(c)}</option>`).join("");
+   render();return;
+  }catch(e){if(attempt<2)await new Promise(res=>setTimeout(res,800*(attempt+1)))}
+ }
+ $("count").textContent=loaded?products.length+" cloth (could not refresh)":"Could not load cloth";
+ $("list").innerHTML='<div class="empty">Could not load cloth. Check network.<br><br><button style="width:auto;padding:11px 22px" onclick="load()">Try again</button></div>'}
 function render(){const q=$("search").value.trim().toLowerCase(),cat=$("catfilter").value;
  const rows=products.filter(p=>(!cat||p.category===cat)&&(!q||(p.name+" "+p.category).toLowerCase().includes(q)));
  $("count").textContent=rows.length+" of "+products.length+" cloth";
@@ -76,15 +106,24 @@ function render(){const q=$("search").value.trim().toLowerCase(),cat=$("catfilte
 $("search").oninput=render;$("catfilter").onchange=render;
 function resetForm(){$("form").reset();$("id").value="";imageUrl="";$("preview").hidden=true;$("sizes").value="S,M,L,XL,XXL";$("formtitle").textContent="Add cloth";$("msg").textContent=""}
 window.editP=id=>{const p=products.find(x=>x.id===id);if(!p)return;$("id").value=p.id;$("name").value=p.name;$("price").value=p.price_ngn||"";$("sizes").value=p.sizes||"";$("category").value=p.category;$("story").value=p.story||"";$("note").value=p.note||"";$("edition").checked=!!p.edition;imageUrl=p.image_url||"";$("preview").hidden=!imageUrl;$("preview").src=imageUrl;$("formtitle").textContent="Edit cloth";$("msg").textContent="";tab("add")};
-window.delP=async id=>{const p=products.find(x=>x.id===id);if(!confirm("Delete "+(p?p.name:"this cloth")+"?"))return;const r=await fetch(SB+"/rest/v1/hom_products?id=eq."+id,{method:"DELETE",headers:H()});if(r.ok)load();else alert("Delete failed. Are you approved owner?")};
+window.delP=async id=>{const p=products.find(x=>x.id===id);if(!confirm("Delete "+(p?p.name:"this cloth")+"?"))return;
+ const r=await apiFetch(SB+"/rest/v1/hom_products?id=eq."+id,{method:"DELETE"});
+ if(r.ok)load();else if(r.status===401)sessionExpired();else alert("Delete failed. Are you approved owner?")};
 $("photo").onchange=()=>{const f=$("photo").files[0];if(f){$("preview").src=URL.createObjectURL(f);$("preview").hidden=false}};
 $("form").onsubmit=async e=>{e.preventDefault();$("save").disabled=true;$("msg").textContent="Saving...";
  try{const f=$("photo").files[0];
- if(f){const path=Date.now()+"-"+f.name.replace(/[^a-z0-9.]/gi,"-");const up=await fetch(SB+"/storage/v1/object/hom-products/"+path,{method:"POST",headers:{apikey:ANON,Authorization:"Bearer "+token,"Content-Type":f.type},body:f});
-  if(!up.ok){$("msg").textContent="Photo upload failed. Are you approved owner?";return}imageUrl=SB+"/storage/v1/object/public/hom-products/"+path}
+ if(f){const path=Date.now()+"-"+f.name.replace(/[^a-z0-9.]/gi,"-");
+  if(tokenExpired(token))await refreshSession();
+  let up=await fetch(SB+"/storage/v1/object/hom-products/"+path,{method:"POST",headers:{apikey:ANON,Authorization:"Bearer "+token,"Content-Type":f.type},body:f});
+  if(up.status===401&&await refreshSession())up=await fetch(SB+"/storage/v1/object/hom-products/"+path,{method:"POST",headers:{apikey:ANON,Authorization:"Bearer "+token,"Content-Type":f.type},body:f});
+  if(!up.ok){$("msg").textContent=up.status===401?"Session expired. Sign in again.":"Photo upload failed. Are you approved owner?";if(up.status===401)sessionExpired();return}
+  imageUrl=SB+"/storage/v1/object/public/hom-products/"+path}
  const body={name:$("name").value.trim(),price_ngn:$("price").value||null,sizes:$("sizes").value,category:$("category").value,story:$("story").value,note:$("note").value,edition:$("edition").checked||$("category").value==="Special Edition",image_url:imageUrl||null,updated_at:new Date().toISOString()};
- const id=$("id").value;const r=await fetch(SB+"/rest/v1/hom_products"+(id?"?id=eq."+id:""),{method:id?"PATCH":"POST",headers:{...H(),Prefer:"return=representation"},body:JSON.stringify(body)});
- if(r.ok){await load();tab("products")}else $("msg").textContent="Save failed. Are you approved owner?";
- }finally{$("save").disabled=false}};
-if(token)show();
+ const id=$("id").value;const r=await apiFetch(SB+"/rest/v1/hom_products"+(id?"?id=eq."+id:""),{method:id?"PATCH":"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(body)});
+ if(r.ok){await load();tab("products")}else if(r.status===401)sessionExpired();else $("msg").textContent="Save failed. Are you approved owner?";
+ }catch(err){$("msg").textContent="Network problem. Try again."}
+ finally{$("save").disabled=false}};
+(async()=>{if(!token)return;
+ if(tokenExpired(token)){if(await refreshSession())show();else sessionExpired()}
+ else show()})();
 </script></body></html>
