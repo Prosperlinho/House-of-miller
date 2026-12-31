@@ -60,7 +60,7 @@ section{max-width:1280px;margin:auto;padding:76px 20px}
 .sec-head h3{font-family:var(--serif);font-weight:400;font-size:clamp(32px,5.4vw,56px);line-height:1.05;margin-top:10px}
 .sec-head p{max-width:380px;color:var(--muted);line-height:1.65;font-size:14px}
 /* shop */
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
+.shop-tools{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:start;margin-bottom:26px}.chips{display:flex;gap:8px;flex-wrap:wrap}.sort{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}.sort select{margin-left:8px;padding:9px 10px;border:1px solid var(--line);background:var(--paper);font:inherit;letter-spacing:0;text-transform:none}.badge{display:inline-block;background:#141310;color:#f3ead8;font-size:10px;letter-spacing:.18em;text-transform:uppercase;padding:5px 8px}.story{font-family:var(--serif);font-style:italic;color:#5b5546;font-size:14px}.view{border:0;background:none;padding:0;font:inherit;font-size:11px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;border-bottom:1px solid currentColor}.modal{position:fixed;inset:0;background:rgba(10,10,8,.72);display:none;place-items:center;z-index:80;padding:18px}.modal.open{display:grid}.sheet{background:var(--paper);max-width:860px;width:100%;max-height:92vh;overflow:auto;display:grid;grid-template-columns:1fr 1fr}.sheet .ph{min-height:520px;background-image:var(--bg);background-repeat:no-repeat}.sheet .detail{padding:34px}.sheet h3{font-size:38px;margin:8px 0}.sheet .close{float:right;border:0;background:none;font-size:28px;cursor:pointer}@media(max-width:640px){.sheet{grid-template-columns:1fr}.sheet .ph{min-height:320px}.sheet .detail{padding:24px}}
 .chip{border:1px solid var(--line);background:transparent;padding:9px 16px;border-radius:999px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;font-family:var(--sans)}
 .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
@@ -170,7 +170,7 @@ footer{background:var(--paper);border-top:1px solid var(--line)}
   <div><p class="eyebrow">01 — Shop</p><h3>On the rail now</h3></div>
   <p>Pieces move fast and stock changes daily, so prices and sizes are confirmed on WhatsApp. Tap a piece and the house will reply with what is available.</p>
  </div>
- <div class="chips" id="chips"></div>
+ <div class="shop-tools"><div class="chips" id="chips"></div><label class="sort">Sort by <select id="sort"><option value="new">Newest</option><option value="az">Name A–Z</option><option value="za">Name Z–A</option><option value="edition">Special Edition first</option></select></label></div>
  <div class="grid" id="grid"></div>
 </section>
 
@@ -258,17 +258,18 @@ footer{background:var(--paper);border-top:1px solid var(--line)}
 </footer>
 <a class="wa-float" href="https://wa.me/2348061166005?text=Hello%20House%20of%20Miller%2C%20I%20want%20to%20order." target="_blank" rel="noopener">Order on WhatsApp</a>
 
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet"><div class="ph" id="m-ph"></div><div class="detail"><button class="close" id="m-close" aria-label="Close">×</button><p class="eyebrow" id="m-cat"></p><h3 id="m-name"></h3><p class="story" id="m-story"></p><p class="note" id="m-note"></p><p class="price" id="m-price">Ask price</p><p><a class="btn" id="m-order" target="_blank" rel="noopener">Order on WhatsApp</a></p></div></div></div>
 <script>
 const WA="2348061166005";
 const pieces=[
- {name:"Checked Shirts",cat:"Shirts",note:"Red, black and plaid checks from the shirt rail. Easy with denim or plain trousers.",pos:"30% 58%",size:"330%"},
- {name:"Graphic Tees",cat:"Tees",note:"Printed and graphic tees for days you want the shirt to speak first.",pos:"8% 58%",size:"330%"},
- {name:"Plain Tees — Colour Rail",cat:"Tees",note:"Clean plains across the colour rail: black, white, red, blue, yellow and more.",pos:"60% 58%",size:"300%"},
- {name:"Denim Shirts",cat:"Denim",note:"Washed denim shirts, worn open over a tee or buttoned clean.",pos:"86% 56%",size:"320%"},
- {name:"Striped Tees",cat:"Tees",note:"Stripes and two-tone tees, light on the body and easy to style.",pos:"76% 58%",size:"330%"},
- {name:"Pattern Shirts",cat:"Shirts",note:"Bold prints and patterned shirts from the front of the rail.",pos:"16% 56%",size:"330%"},
- {name:"Earth-Tone Tees",cat:"Tees",note:"Brown, olive, cream and muted tones for a quiet, premium fit.",pos:"50% 58%",size:"300%"},
- {name:"Light Layers",cat:"Denim",note:"Light shirts and layers to finish a fit without weight.",pos:"94% 56%",size:"320%"}
+ {name:"HM Plaid Check Shirt",cat:"Shirts",note:"Red, black and plaid checks from the shirt rail. Easy with denim or plain trousers.",story:"Checks that carry the room.",edition:true,price:null,pos:"30% 58%",size:"330%"},
+ {name:"HM Graphic Tee",cat:"Tees",note:"Printed and graphic tees for days you want the shirt to speak first.",story:"The print speaks first.",edition:false,price:null,pos:"8% 58%",size:"330%"},
+ {name:"HM Colour Rail Tee",cat:"Tees",note:"Clean plains across the colour rail: black, white, red, blue, yellow and more.",story:"Clean colour, worn daily.",edition:false,price:null,pos:"60% 58%",size:"300%"},
+ {name:"HM Washed Denim Shirt",cat:"Denim",note:"Washed denim shirts, worn open over a tee or buttoned clean.",story:"Denim, softened for every day.",edition:false,price:null,pos:"86% 56%",size:"320%"},
+ {name:"HM Stripe Tee",cat:"Tees",note:"Stripes and two-tone tees, light on the body and easy to style.",story:"Stripes with quiet confidence.",edition:false,price:null,pos:"76% 58%",size:"330%"},
+ {name:"HM Pattern Shirt",cat:"Shirts",note:"Bold prints and patterned shirts from the front of the rail.",story:"Pattern, cut with intention.",edition:true,price:null,pos:"16% 56%",size:"330%"},
+ {name:"HM Earth Tone Tee",cat:"Tees",note:"Brown, olive, cream and muted tones for a quiet, premium fit.",story:"Muted tones, premium fit.",edition:false,price:null,pos:"50% 58%",size:"300%"},
+ {name:"HM Light Layer",cat:"Denim",note:"Light shirts and layers to finish a fit without weight.",story:"A light finish to the fit.",edition:false,price:null,pos:"94% 56%",size:"320%"}
 ];
 const collections=[
  {name:"The Shirt Rail",note:"Checks, prints and patterns. The house signature.",pos:"22% 55%",size:"260%"},
@@ -277,17 +278,27 @@ const collections=[
  {name:"Denim & Layers",note:"Denim shirts and light layers to close the look.",pos:"90% 54%",size:"260%"}
 ];
 const askLink=n=>"https://wa.me/"+WA+"?text="+encodeURIComponent("Hello House of Miller, I want to order: "+n+". Please share price, sizes and colours available.");
-const card=(p,cat)=>`<article class="card reveal in" data-cat="${cat||p.cat}"><div class="ph-wrap"><div class="ph" style="background-size:${p.size};background-position:${p.pos}"></div></div><div class="body"><p class="eyebrow">${cat||p.cat}</p><h4>${p.name}</h4><p class="note">${p.note}</p><div class="row"><span class="price">Ask price</span><a class="ask" href="${askLink(p.name)}" target="_blank" rel="noopener">Order →</a></div></div></article>`;
-const grid=document.getElementById("grid"),chips=document.getElementById("chips");
-const cats=["All",...new Set(pieces.map(p=>p.cat))];
+const priceLabel=p=>p.price?("₦"+Number(p.price).toLocaleString()):"Ask price";
+const card=(p,i)=>`<article class="card reveal in"><div class="ph-wrap"><div class="ph" style="background-size:${p.size};background-position:${p.pos}"></div></div><div class="body"><p class="eyebrow">${p.edition?"Special Edition":p.cat}</p>${p.edition?'<span class="badge">Special Edition</span>':""}<h4>${p.name}</h4><p class="story">${p.story||""}</p><p class="note">${p.note}</p><div class="row"><span class="price">${priceLabel(p)}</span><button class="view" data-view="${i}">View Product →</button></div></div></article>`;
+const grid=document.getElementById("grid"),chips=document.getElementById("chips"),sortEl=document.getElementById("sort");
+const cats=["All","Special Edition",...new Set(pieces.map(p=>p.cat))];
 let active="All";
+function openProduct(p){document.getElementById("m-ph").style.backgroundSize=p.size;document.getElementById("m-ph").style.backgroundPosition=p.pos;document.getElementById("m-cat").textContent=p.edition?"Special Edition":p.cat;document.getElementById("m-name").textContent=p.name;document.getElementById("m-story").textContent=p.story||"";document.getElementById("m-note").textContent=p.note;document.getElementById("m-price").textContent=priceLabel(p);document.getElementById("m-order").href=askLink(p.name);document.getElementById("modal").classList.add("open")}
+document.getElementById("m-close").onclick=()=>document.getElementById("modal").classList.remove("open");
+document.getElementById("modal").addEventListener("click",e=>{if(e.target.id==="modal")e.target.classList.remove("open")});
 function render(){
- grid.innerHTML=pieces.filter(p=>active==="All"||p.cat===active).map(p=>card(p)).join("");
+ let list=pieces.map((p,i)=>({...p,i})).filter(p=>active==="All"||(active==="Special Edition"?p.edition:p.cat===active));
+ if(sortEl.value==="az")list.sort((a,b)=>a.name.localeCompare(b.name));
+ if(sortEl.value==="za")list.sort((a,b)=>b.name.localeCompare(a.name));
+ if(sortEl.value==="edition")list.sort((a,b)=>(b.edition-a.edition));
+ grid.innerHTML=list.map(p=>card(p,p.i)).join("");
+ grid.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>openProduct(pieces[Number(b.dataset.view)]));
  chips.innerHTML=cats.map(c=>`<button class="chip ${c===active?"on":""}" data-c="${c}">${c}</button>`).join("");
  chips.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{active=b.dataset.c;render()});
 }
+sortEl.onchange=render;
 render();
-document.getElementById("collections-grid").innerHTML=collections.map(c=>card(c,"Collection")).join("");
+const cg=document.getElementById("collections-grid");cg.innerHTML=collections.map((c,i)=>card({...c,cat:"Collection",story:c.note,edition:false,price:null},i)).join("");cg.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>openProduct({...collections[Number(b.dataset.view)],cat:"Collection",story:collections[Number(b.dataset.view)].note,edition:false,price:null}));
 const pieceSel=document.getElementById("piece");
 pieceSel.innerHTML=[...pieces,...collections].map(p=>`<option>${p.name}</option>`).join("");
 let size="L";
