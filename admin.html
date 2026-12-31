@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>House of Miller Admin</title>
+<style>body{font-family:system-ui;margin:0;background:#f4efe6;color:#17130d}main{max-width:760px;margin:auto;padding:20px}h1{font-family:Georgia}input,select,textarea,button{width:100%;padding:13px;margin:6px 0 14px;border:1px solid #bbb;border-radius:12px;box-sizing:border-box;font-size:16px}button{background:#17130d;color:#fff;font-weight:700}.card{background:#fff;padding:16px;border-radius:16px;margin:14px 0}.row{display:flex;gap:10px}.row button{flex:1}.muted{color:#666}img{width:100%;max-height:220px;object-fit:cover;border-radius:12px}</style></head>
+<body><main><h1>House of Miller Admin</h1><p class="muted">Owner only. Update cloth photo, name, price, sizes, category and story. Shop updates live.</p>
+<section id="auth" class="card"><h2>Sign in / create owner account</h2><label>Email</label><input id="email" type="email" autocomplete="email"><label>Password</label><input id="password" type="password" autocomplete="current-password"><div class="row"><button id="login">Sign in</button><button id="signup">Create account</button></div><p id="authmsg" class="muted"></p></section>
+<section id="panel" hidden><div class="row"><button id="new">+ Add cloth</button><button id="logout">Sign out</button></div>
+<form id="form" class="card"><input type="hidden" id="id"><label>Photo</label><input id="photo" type="file" accept="image/*"><img id="preview" hidden><label>Name</label><input id="name" required><label>Price ₦ (leave blank = Ask price)</label><input id="price" type="number" min="0"><label>Sizes</label><input id="sizes" value="S,M,L,XL,XXL"><label>Category</label><select id="category"><option>Shirts</option><option>Tees</option><option>Denim</option><option>Special Edition</option><option>Other</option></select><label>Story line</label><input id="story"><label>Note</label><textarea id="note"></textarea><label><input id="edition" type="checkbox" style="width:auto"> Special Edition</label><button>Save cloth</button><p id="msg" class="muted"></p></form>
+<div id="list"></div></section></main>
+<script>
+const SB="https://eyscuuhyxvoaonujfiut.supabase.co",ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV5c2N1dWh5eHZvYW9udWpmaXV0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyMjUzNTUsImV4cCI6MjEwOTgwMTM1NX0.NLYSd8ESYN6G0Njao9d_yNYo54iqJNBQ058TW-kQNRg";
+let token=localStorage.hom_token||"",products=[],imageUrl="";
+const $=id=>document.getElementById(id),H=()=>({apikey:ANON,Authorization:"Bearer "+(token||ANON),"Content-Type":"application/json"});
+async function auth(kind){const r=await fetch(SB+"/auth/v1/"+kind,{method:"POST",headers:H(),body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});const d=await r.json();if(d.access_token){token=d.access_token;localStorage.hom_token=token;show()}else $("authmsg").textContent=d.msg||d.message||"Check email to confirm account, then sign in."}
+$("login").onclick=()=>auth("token?grant_type=password");$("signup").onclick=()=>auth("signup");
+$("logout").onclick=()=>{token="";localStorage.removeItem("hom_token");location.reload()};
+async function show(){$("auth").hidden=true;$("panel").hidden=false;load()}
+async function load(){const r=await fetch(SB+"/rest/v1/hom_products?select=*&order=sort_order.asc,created_at.desc",{headers:H()});products=await r.json();
+$("list").innerHTML=products.map(p=>`<div class="card">${p.image_url?`<img src="${p.image_url}">`:""}<h3>${p.name}</h3><p>${p.category} · ${p.price_ngn?"₦"+Number(p.price_ngn).toLocaleString():"Ask price"} · ${p.sizes||""}</p><p class="muted">${p.story||""}</p><div class="row"><button onclick="editP('${p.id}')">Edit</button><button onclick="delP('${p.id}')">Delete</button></div></div>`).join("")}
+window.editP=id=>{const p=products.find(x=>x.id===id);$("id").value=p.id;$("name").value=p.name;$("price").value=p.price_ngn||"";$("sizes").value=p.sizes||"";$("category").value=p.category;$("story").value=p.story||"";$("note").value=p.note||"";$("edition").checked=p.edition;imageUrl=p.image_url||"";$("preview").hidden=!imageUrl;$("preview").src=imageUrl;scrollTo(0,0)};
+window.delP=async id=>{if(!confirm("Delete this cloth?"))return;const r=await fetch(SB+"/rest/v1/hom_products?id=eq."+id,{method:"DELETE",headers:H()});$("msg").textContent=r.ok?"Deleted.":"Delete failed. Are you approved owner?";load()};
+$("new").onclick=()=>{$("form").reset();$("id").value="";imageUrl="";$("preview").hidden=true;$("sizes").value="S,M,L,XL,XXL"};
+$("photo").onchange=()=>{const f=$("photo").files[0];if(f){$("preview").src=URL.createObjectURL(f);$("preview").hidden=false}};
+$("form").onsubmit=async e=>{e.preventDefault();$("msg").textContent="Saving...";
+ const f=$("photo").files[0];
+ if(f){const path=Date.now()+"-"+f.name.replace(/[^a-z0-9.]/gi,"-");const up=await fetch(SB+"/storage/v1/object/hom-products/"+path,{method:"POST",headers:{apikey:ANON,Authorization:"Bearer "+token,"Content-Type":f.type},body:f});
+  if(!up.ok){$("msg").textContent="Photo upload failed. Are you approved owner?";return}imageUrl=SB+"/storage/v1/object/public/hom-products/"+path}
+ const body={name:$("name").value,price_ngn:$("price").value||null,sizes:$("sizes").value,category:$("category").value,story:$("story").value,note:$("note").value,edition:$("edition").checked||$("category").value==="Special Edition",image_url:imageUrl||null,updated_at:new Date().toISOString()};
+ const id=$("id").value;const r=await fetch(SB+"/rest/v1/hom_products"+(id?"?id=eq."+id:""),{method:id?"PATCH":"POST",headers:{...H(),Prefer:"return=representation"},body:JSON.stringify(body)});
+ $("msg").textContent=r.ok?"Saved. Shop is updated live.":"Save failed. Are you approved owner?";if(r.ok)load()};
+if(token)show();
+</script></body></html>

@@ -253,7 +253,7 @@ footer{background:var(--paper);border-top:1px solid var(--line)}
    <a href="https://tiktok.com/@houseofmiller1" target="_blank" rel="noopener">TikTok</a>
    <a href="https://x.com/houseofmiller1" target="_blank" rel="noopener">X</a>
   </div>
-  <small>© <span id="year"></span> House of Miller · @houseofmiller1 · 0806 116 6005</small>
+  <small><a href="admin.html">Owner admin</a> · © <span id="year"></span> House of Miller · @houseofmiller1 · 0806 116 6005</small>
  </div>
 </footer>
 <a class="wa-float" href="https://wa.me/2348061166005?text=Hello%20House%20of%20Miller%2C%20I%20want%20to%20order." target="_blank" rel="noopener">Order on WhatsApp</a>
@@ -261,7 +261,8 @@ footer{background:var(--paper);border-top:1px solid var(--line)}
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet"><div class="ph" id="m-ph"></div><div class="detail"><button class="close" id="m-close" aria-label="Close">×</button><p class="eyebrow" id="m-cat"></p><h3 id="m-name"></h3><p class="story" id="m-story"></p><p class="note" id="m-note"></p><p class="price" id="m-price">Ask price</p><p><a class="btn" id="m-order" target="_blank" rel="noopener">Order on WhatsApp</a></p></div></div></div>
 <script>
 const WA="2348061166005";
-const pieces=[
+const SB="https://eyscuuhyxvoaonujfiut.supabase.co",ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV5c2N1dWh5eHZvYW9udWpmaXV0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyMjUzNTUsImV4cCI6MjEwOTgwMTM1NX0.NLYSd8ESYN6G0Njao9d_yNYo54iqJNBQ058TW-kQNRg";
+let pieces=[
  {name:"HM Plaid Check Shirt",cat:"Shirts",note:"Red, black and plaid checks from the shirt rail. Easy with denim or plain trousers.",story:"Checks that carry the room.",edition:true,price:null,pos:"30% 58%",size:"330%"},
  {name:"HM Graphic Tee",cat:"Tees",note:"Printed and graphic tees for days you want the shirt to speak first.",story:"The print speaks first.",edition:false,price:null,pos:"8% 58%",size:"330%"},
  {name:"HM Colour Rail Tee",cat:"Tees",note:"Clean plains across the colour rail: black, white, red, blue, yellow and more.",story:"Clean colour, worn daily.",edition:false,price:null,pos:"60% 58%",size:"300%"},
@@ -279,11 +280,11 @@ const collections=[
 ];
 const askLink=n=>"https://wa.me/"+WA+"?text="+encodeURIComponent("Hello House of Miller, I want to order: "+n+". Please share price, sizes and colours available.");
 const priceLabel=p=>p.price?("₦"+Number(p.price).toLocaleString()):"Ask price";
-const card=(p,i)=>`<article class="card reveal in"><div class="ph-wrap"><div class="ph" style="background-size:${p.size};background-position:${p.pos}"></div></div><div class="body"><p class="eyebrow">${p.edition?"Special Edition":p.cat}</p>${p.edition?'<span class="badge">Special Edition</span>':""}<h4>${p.name}</h4><p class="story">${p.story||""}</p><p class="note">${p.note}</p><div class="row"><span class="price">${priceLabel(p)}</span><button class="view" data-view="${i}">View Product →</button></div></div></article>`;
+const card=(p,i)=>`<article class="card reveal in"><div class="ph-wrap"><div class="ph" style="${p.image_url?`background-image:url(${p.image_url});background-size:cover;background-position:center`:`background-size:${p.size};background-position:${p.pos}`}"></div></div><div class="body"><p class="eyebrow">${p.edition?"Special Edition":p.cat}</p>${p.edition?'<span class="badge">Special Edition</span>':""}<h4>${p.name}</h4><p class="story">${p.story||""}</p><p class="note">${p.note}</p><div class="row"><span class="price">${priceLabel(p)}</span><button class="view" data-view="${i}">View Product →</button></div></div></article>`;
 const grid=document.getElementById("grid"),chips=document.getElementById("chips"),sortEl=document.getElementById("sort");
-const cats=["All","Special Edition",...new Set(pieces.map(p=>p.cat))];
+let cats=["All","Special Edition",...new Set(pieces.map(p=>p.cat))];
 let active="All";
-function openProduct(p){document.getElementById("m-ph").style.backgroundSize=p.size;document.getElementById("m-ph").style.backgroundPosition=p.pos;document.getElementById("m-cat").textContent=p.edition?"Special Edition":p.cat;document.getElementById("m-name").textContent=p.name;document.getElementById("m-story").textContent=p.story||"";document.getElementById("m-note").textContent=p.note;document.getElementById("m-price").textContent=priceLabel(p);document.getElementById("m-order").href=askLink(p.name);document.getElementById("modal").classList.add("open")}
+function openProduct(p){const mph=document.getElementById("m-ph");mph.style.backgroundImage=p.image_url?`url(${p.image_url})`:"";mph.style.backgroundSize=p.image_url?"cover":p.size;mph.style.backgroundPosition=p.image_url?"center":p.pos;document.getElementById("m-cat").textContent=p.edition?"Special Edition":p.cat;document.getElementById("m-name").textContent=p.name;document.getElementById("m-story").textContent=p.story||"";document.getElementById("m-note").textContent=p.note+(p.sizes?" Sizes: "+p.sizes:"");document.getElementById("m-price").textContent=priceLabel(p);document.getElementById("m-order").href=askLink(p.name);document.getElementById("modal").classList.add("open")}
 document.getElementById("m-close").onclick=()=>document.getElementById("modal").classList.remove("open");
 document.getElementById("modal").addEventListener("click",e=>{if(e.target.id==="modal")e.target.classList.remove("open")});
 function render(){
@@ -298,6 +299,7 @@ function render(){
 }
 sortEl.onchange=render;
 render();
+fetch(SB+"/rest/v1/hom_products?select=*&order=sort_order.asc,created_at.desc",{headers:{apikey:ANON,Authorization:"Bearer "+ANON}}).then(r=>r.json()).then(rows=>{if(Array.isArray(rows)&&rows.length){pieces=rows.map(r=>({name:r.name,cat:r.category,note:r.note||"",story:r.story||"",edition:r.edition,price:r.price_ngn,pos:r.pos,size:r.size,image_url:r.image_url,sizes:r.sizes}));cats=["All","Special Edition",...new Set(pieces.map(p=>p.cat))];render();pieceSel.innerHTML=[...pieces,...collections].map(p=>`<option>${p.name}</option>`).join("")}}).catch(()=>{});
 const cg=document.getElementById("collections-grid");cg.innerHTML=collections.map((c,i)=>card({...c,cat:"Collection",story:c.note,edition:false,price:null},i)).join("");cg.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>openProduct({...collections[Number(b.dataset.view)],cat:"Collection",story:collections[Number(b.dataset.view)].note,edition:false,price:null}));
 const pieceSel=document.getElementById("piece");
 pieceSel.innerHTML=[...pieces,...collections].map(p=>`<option>${p.name}</option>`).join("");
