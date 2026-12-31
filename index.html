@@ -21,9 +21,6 @@ body{background:var(--putty);color:var(--ink);font-family:var(--sans);-webkit-fo
 a{color:inherit;text-decoration:none}
 img{max-width:100%}
 .eyebrow{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--muted)}
-/* top bar */
-.topbar{background:var(--ink);color:#efe9da;text-align:center;font-size:11px;letter-spacing:.28em;text-transform:uppercase;padding:9px 12px}
-.topbar b{color:#fff}
 /* masthead */
 header{position:sticky;top:0;z-index:50;background:rgba(242,237,227,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .mast{max-width:1280px;margin:auto;padding:14px 20px 10px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
@@ -31,7 +28,7 @@ header{position:sticky;top:0;z-index:50;background:rgba(242,237,227,.94);backdro
 .brand{text-align:center}
 .brand .hm{width:54px;height:38px;margin:0 auto 2px;background:var(--logo) center/contain no-repeat;filter:invert(1)}
 .brand h1{font-family:var(--serif);font-weight:500;font-size:clamp(20px,4.4vw,34px);letter-spacing:.34em;text-indent:.34em;white-space:nowrap}
-.mast .order{justify-self:end}
+
 .btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ink);padding:11px 20px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;background:transparent;cursor:pointer;transition:.25s;font-family:var(--sans)}
 .btn:hover{background:var(--ink);color:var(--paper)}
 .btn.solid{background:var(--ink);color:var(--paper)}
@@ -48,9 +45,7 @@ nav a:hover{color:var(--ink)}
 .hero .eyebrow{color:#e8e0cd}
 .hero h2{font-family:var(--serif);font-weight:400;font-size:clamp(46px,10.5vw,128px);line-height:.98;letter-spacing:.01em;margin:14px 0 10px}
 .hero h2 em{font-style:italic}
-.hero p{max-width:520px;font-size:16px;line-height:1.6;color:#f0eadb}
 .hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
-.hero-meta{display:flex;gap:26px;flex-wrap:wrap;margin-top:34px;padding-top:16px;border-top:1px solid rgba(255,255,255,.35);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#e8e0cd}
 /* marquee */
 .marquee{border-bottom:1px solid var(--line);overflow:hidden;padding:13px 0;background:var(--paper)}
 .marquee div{display:flex;gap:48px;white-space:nowrap;font-family:var(--serif);font-style:italic;font-size:18px;color:var(--olive);animation:scroll 26s linear infinite;width:max-content}
@@ -145,12 +140,11 @@ footer{background:var(--paper);border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
-<div class="topbar">New pieces on the rail — <b>order on WhatsApp 0806 116 6005</b></div>
 <header>
  <div class="mast">
   <div class="date">The House<br>Est. on the rail</div>
   <div class="brand"><div class="hm" role="img" aria-label="HM logo"></div><h1>HOUSE OF MILLER</h1></div>
-  <button class="btn order" id="cart-open" type="button">Cart (<span id="cart-count">0</span>)</button>
+  <div aria-hidden="true"></div>
  </div>
  <nav>
   <a href="#shop">Shop</a><a href="#about">About</a><a href="#order">Order</a>
@@ -161,12 +155,9 @@ footer{background:var(--paper);border-top:1px solid var(--line)}
 <section class="hero" style="max-width:none;padding:0">
  <div class="hero-in">
   <h2>Where style<br>meets <em>confidence.</em></h2>
-  <p>Shirts, tees and everyday pieces, picked one rail at a time. No noise. Just clothes that carry you well, from first wear to every day after.</p>
   <div class="hero-cta">
    <a class="btn light" href="#shop">Shop the rail</a>
-   <a class="btn light" href="https://wa.me/2348061166005?text=Hello%20House%20of%20Miller%2C%20I%20want%20to%20order." target="_blank" rel="noopener">WhatsApp the house</a>
   </div>
-  <div class="hero-meta"><span>@houseofmiller1</span><span>Shirts · Tees · Denim</span><span>Ask price on WhatsApp</span></div>
  </div>
 </section>
 
@@ -291,7 +282,7 @@ let cart=[];try{cart=JSON.parse(localStorage.hom_cart||"[]")}catch(e){cart=[]}
 const saveCart=()=>localStorage.hom_cart=JSON.stringify(cart);
 function addToCart(p,size,qty){const ex=cart.find(c=>c.name===p.name&&c.size===size);if(ex)ex.qty=Math.min(99,ex.qty+qty);else cart.push({name:p.name,cat:p.cat,price:p.price||null,size:size,qty:qty});saveCart();renderCart()}
 function cartTotals(){let total=0,ask=0,count=0;cart.forEach(c=>{count+=c.qty;if(c.price)total+=Number(c.price)*c.qty;else ask+=c.qty});return{total,ask,count}}
-function renderCart(){const t=cartTotals();document.getElementById("cart-count").textContent=t.count;document.getElementById("cart-count2").textContent=t.count;
+function renderCart(){const t=cartTotals();document.getElementById("cart-count2").textContent=t.count;
 document.getElementById("cart-total").textContent="₦"+t.total.toLocaleString();
 document.getElementById("cart-note").textContent=cart.length?(t.ask?"Some pieces are Ask price. The house confirms those on WhatsApp. Delivery confirmed in chat.":"Delivery confirmed on WhatsApp."):"";
 document.getElementById("cart-items").innerHTML=cart.length?cart.map((c,i)=>{const p=pieces.find(x=>x.name===c.name);return `<div class="cart-item">${p&&p.image_url?`<img src="${p.image_url}" alt="">`:""}<div class="ci"><b>${esc(c.name)}</b><span>Size ${esc(c.size)} · ${c.price?"₦"+Number(c.price).toLocaleString():"Ask price"}</span><span class="qty"><button data-dec="${i}">−</button><b>${c.qty}</b><button data-inc="${i}">+</button></span> <button class="rm" data-rm="${i}">Remove</button></div><b>${c.price?"₦"+(Number(c.price)*c.qty).toLocaleString():"Ask"}</b></div>`}).join(""):'<p style="text-align:center;color:var(--muted);padding:40px 0">Your cart is empty.<br>Tap Add to Cart on any cloth.</p>';
@@ -300,7 +291,7 @@ document.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{const c=cart[+
 document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.rm,1);saveCart();renderCart()})}
 function openCart(){renderCart();document.getElementById("cart-overlay").classList.add("open")}
 function closeCart(){document.getElementById("cart-overlay").classList.remove("open")}
-document.getElementById("cart-open").onclick=openCart;document.getElementById("cart-float").onclick=openCart;
+document.getElementById("cart-float").onclick=openCart;
 document.getElementById("cart-close").onclick=closeCart;document.getElementById("cart-continue").onclick=closeCart;
 document.getElementById("cart-overlay").addEventListener("click",e=>{if(e.target.id==="cart-overlay")closeCart()});
 document.getElementById("cart-checkout").onclick=()=>{if(!cart.length)return;const t=cartTotals();
