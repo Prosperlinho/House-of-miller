@@ -20,6 +20,11 @@ button.ghost{background:#fff;color:#17130d;border:1px solid #bbb}.row{display:fl
 .prow .acts{display:flex;gap:6px;flex:0 0 auto}.prow .acts button{width:auto;margin:0;padding:9px 12px;font-size:13px;border-radius:999px}
 .prow .del{background:#fff;color:#a33;border:1px solid #d9a}
 #preview{width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin-top:8px}
+.gal{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.gal .thumb{position:relative;width:76px}
+.gal img{width:76px;height:92px;object-fit:cover;border-radius:10px;display:block;background:#e7dfd0}
+.gal .rm{position:absolute;top:-7px;right:-7px;width:26px;height:26px;margin:0;padding:0;border-radius:50%;background:#a33;color:#fff;font-size:16px;line-height:1}
+.gal .main-tag{position:absolute;left:4px;bottom:4px;background:rgba(23,19,13,.85);color:#fff;font-size:10px;padding:3px 7px;border-radius:999px}
+.gal .make-main{width:76px;margin:4px 0 0;padding:6px 0;font-size:11px;border-radius:999px;background:#f4efe6;color:#17130d;border:1px solid #bbb}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid #ddd;display:flex;padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
 nav button{flex:1;margin:0 4px;background:#f4efe6;color:#17130d;border-radius:999px;padding:12px}
 nav button.on{background:#17130d;color:#fff}
@@ -41,7 +46,7 @@ nav button.on{background:#17130d;color:#fff}
 
 <section id="tab-add" hidden>
 <form id="form" class="card"><h2 id="formtitle" style="margin:4px 0">Add cloth</h2><input type="hidden" id="id">
-<label>Photo</label><input id="photo" type="file" accept="image/*"><img id="preview" hidden alt="">
+<label>Photos</label><input id="photo" type="file" accept="image/*" multiple><p class="muted" style="margin:4px 0">First photo is the main one. Add more photos so customers can see the fitting. Tap Make main to change main photo, × to remove.</p><div class="gal" id="gal"></div>
 <label>Name</label><input id="name" required placeholder="e.g. White Henley">
 <div class="row"><div><label>Price ₦</label><input id="price" type="number" min="0" placeholder="Blank = Ask price"></div>
 <div><label>Category</label><select id="category"><option>Henleys</option><option>Native</option><option>Shirts</option><option>Tees</option><option>Jeans</option><option>Trousers</option><option>Boxers</option><option>Denim</option><option>Special Edition</option><option>Other</option></select></div></div>
@@ -55,7 +60,7 @@ nav button.on{background:#17130d;color:#fff}
 <nav id="tabs" hidden><button id="nav-products" class="on">Products</button><button id="nav-add">+ Add cloth</button></nav>
 <script>
 const SB="https://eyscuuhyxvoaonujfiut.supabase.co",ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV5c2N1dWh5eHZvYW9udWpmaXV0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyMjUzNTUsImV4cCI6MjEwOTgwMTM1NX0.NLYSd8ESYN6G0Njao9d_yNYo54iqJNBQ058TW-kQNRg";
-let token=localStorage.hom_token||"",refreshToken=localStorage.hom_refresh||"",products=[],imageUrl="",loaded=false;
+let token=localStorage.hom_token||"",refreshToken=localStorage.hom_refresh||"",products=[],imageUrl="",loaded=false,photos=[],origUrls=[];
 const $=id=>document.getElementById(id),H=()=>({apikey:ANON,Authorization:"Bearer "+(token||ANON),"Content-Type":"application/json"});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function saveSession(d){if(d.access_token){token=d.access_token;localStorage.hom_token=token}if(d.refresh_token){refreshToken=d.refresh_token;localStorage.hom_refresh=refreshToken}}
@@ -102,23 +107,29 @@ async function load(){
 function render(){const q=$("search").value.trim().toLowerCase(),cat=$("catfilter").value;
  const rows=products.filter(p=>(!cat||p.category===cat)&&(!q||(p.name+" "+p.category).toLowerCase().includes(q)));
  $("count").textContent=rows.length+" of "+products.length+" cloth";
- $("list").innerHTML=rows.length?rows.map(p=>`<div class="prow">${p.image_url?`<img src="${esc(p.image_url)}" alt="" loading="lazy">`:'<div class="ph"></div>'}<div class="info"><b>${esc(p.name)}</b><span>${esc(p.category)} · ${p.price_ngn?"₦"+Number(p.price_ngn).toLocaleString():"Ask price"}</span></div><div class="acts"><button onclick="editP('${p.id}')">Edit</button><button class="del" onclick="delP('${p.id}')">Delete</button></div></div>`).join(""):'<div class="empty">No cloth found.<br>Tap + Add cloth below.</div>'}
+ $("list").innerHTML=rows.length?rows.map(p=>`<div class="prow">${p.image_url?`<img src="${esc(p.image_url)}" alt="" loading="lazy">`:'<div class="ph"></div>'}<div class="info"><b>${esc(p.name)}</b><span>${esc(p.category)} · ${p.price_ngn?"₦"+Number(p.price_ngn).toLocaleString():"Ask price"}${Array.isArray(p.image_urls)&&p.image_urls.length>1?" · "+p.image_urls.length+" photos":""}</span></div><div class="acts"><button onclick="editP('${p.id}')">Edit</button><button class="del" onclick="delP('${p.id}')">Delete</button></div></div>`).join(""):'<div class="empty">No cloth found.<br>Tap + Add cloth below.</div>'}
 $("search").oninput=render;$("catfilter").onchange=render;
-function resetForm(){$("form").reset();$("id").value="";imageUrl="";$("preview").hidden=true;$("sizes").value="S,M,L,XL,XXL";$("formtitle").textContent="Add cloth";$("msg").textContent=""}
-window.editP=id=>{const p=products.find(x=>x.id===id);if(!p)return;$("id").value=p.id;$("name").value=p.name;$("price").value=p.price_ngn||"";$("sizes").value=p.sizes||"";$("category").value=p.category;$("story").value=p.story||"";$("note").value=p.note||"";$("edition").checked=!!p.edition;imageUrl=p.image_url||"";$("preview").hidden=!imageUrl;$("preview").src=imageUrl;$("formtitle").textContent="Edit cloth";$("msg").textContent="";tab("add")};
+function renderGal(){$("gal").innerHTML=photos.map((ph,i)=>`<div class="thumb"><img src="${esc(ph.url)}" alt="">${i===0?'<span class="main-tag">Main</span>':`<button type="button" class="make-main" onclick="makeMain(${i})">Make main</button>`}<button type="button" class="rm" onclick="rmPhoto(${i})" aria-label="Remove photo">×</button></div>`).join("")}
+window.rmPhoto=i=>{photos.splice(i,1);renderGal()};
+window.makeMain=i=>{const [ph]=photos.splice(i,1);photos.unshift(ph);renderGal()};
+function resetForm(){$("form").reset();$("id").value="";imageUrl="";photos=[];origUrls=[];renderGal();$("sizes").value="S,M,L,XL,XXL";$("formtitle").textContent="Add cloth";$("msg").textContent=""}
+window.editP=id=>{const p=products.find(x=>x.id===id);if(!p)return;$("id").value=p.id;$("name").value=p.name;$("price").value=p.price_ngn||"";$("sizes").value=p.sizes||"";$("category").value=p.category;$("story").value=p.story||"";$("note").value=p.note||"";$("edition").checked=!!p.edition;imageUrl=p.image_url||"";photos=[...new Set([p.image_url,...(Array.isArray(p.image_urls)?p.image_urls:[])].filter(Boolean))].map(u=>({url:u}));origUrls=photos.map(ph=>ph.url);renderGal();$("formtitle").textContent="Edit cloth";$("msg").textContent="";tab("add")};
 window.delP=async id=>{const p=products.find(x=>x.id===id);if(!confirm("Delete "+(p?p.name:"this cloth")+"?"))return;
  const r=await apiFetch(SB+"/rest/v1/hom_products?id=eq."+id,{method:"DELETE"});
  if(r.ok)load();else if(r.status===401)sessionExpired();else alert("Delete failed. Are you approved owner?")};
-$("photo").onchange=()=>{const f=$("photo").files[0];if(f){$("preview").src=URL.createObjectURL(f);$("preview").hidden=false}};
+$("photo").onchange=()=>{[...$("photo").files].forEach(f=>photos.push({file:f,url:URL.createObjectURL(f)}));$("photo").value="";renderGal()};
 $("form").onsubmit=async e=>{e.preventDefault();$("save").disabled=true;$("msg").textContent="Saving...";
- try{const f=$("photo").files[0];
- if(f){const path=Date.now()+"-"+f.name.replace(/[^a-z0-9.]/gi,"-");
+ try{const urls=[];
+ for(const ph of photos){if(!ph.file){urls.push(ph.url);continue}
+  const f=ph.file,path=Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+f.name.replace(/[^a-z0-9.]/gi,"-");
   if(tokenExpired(token))await refreshSession();
   let up=await fetch(SB+"/storage/v1/object/hom-products/"+path,{method:"POST",headers:{apikey:ANON,Authorization:"Bearer "+token,"Content-Type":f.type},body:f});
   if(up.status===401&&await refreshSession())up=await fetch(SB+"/storage/v1/object/hom-products/"+path,{method:"POST",headers:{apikey:ANON,Authorization:"Bearer "+token,"Content-Type":f.type},body:f});
   if(!up.ok){$("msg").textContent=up.status===401?"Session expired. Sign in again.":"Photo upload failed. Are you approved owner?";if(up.status===401)sessionExpired();return}
-  imageUrl=SB+"/storage/v1/object/public/hom-products/"+path}
- const body={name:$("name").value.trim(),price_ngn:$("price").value||null,sizes:$("sizes").value,category:$("category").value,story:$("story").value,note:$("note").value,edition:$("edition").checked||$("category").value==="Special Edition",image_url:imageUrl||null,updated_at:new Date().toISOString()};
+  urls.push(SB+"/storage/v1/object/public/hom-products/"+path)}
+ imageUrl=urls[0]||"";window._galUrls=urls;
+ for(const u of origUrls.filter(u=>!urls.includes(u))){const m=u.split("/hom-products/")[1];if(m)fetch(SB+"/storage/v1/object/hom-products/"+m,{method:"DELETE",headers:{apikey:ANON,Authorization:"Bearer "+token}}).catch(()=>{})}
+ const body={name:$("name").value.trim(),price_ngn:$("price").value||null,sizes:$("sizes").value,category:$("category").value,story:$("story").value,note:$("note").value,edition:$("edition").checked||$("category").value==="Special Edition",image_url:imageUrl||null,image_urls:window._galUrls||[],updated_at:new Date().toISOString()};
  const id=$("id").value;const r=await apiFetch(SB+"/rest/v1/hom_products"+(id?"?id=eq."+id:""),{method:id?"PATCH":"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(body)});
  if(r.ok){await load();tab("products")}else if(r.status===401)sessionExpired();else $("msg").textContent="Save failed. Are you approved owner?";
  }catch(err){$("msg").textContent="Network problem. Try again."}

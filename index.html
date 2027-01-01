@@ -127,7 +127,14 @@ footer{background:var(--paper);border-top:1px solid var(--line)}
  .hero{min-height:86svh}
 }
 @media(max-width:520px){.grid{grid-template-columns:1fr 1fr;gap:12px}.card h4{font-size:17px}section{padding:56px 16px}.look{grid-template-columns:1fr}.look figure.tall{grid-column:auto}}
-.ph-wrap{cursor:pointer}.add-btn{width:100%;margin-top:10px;background:var(--ink);color:var(--paper);border:1px solid var(--ink);padding:12px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;font-family:var(--sans)}
+.ph-wrap{cursor:pointer;position:relative}.photo-count{position:absolute;right:8px;bottom:8px;background:rgba(20,19,16,.82);color:#f3ead8;font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:5px 8px;border-radius:999px}
+.gallery{display:flex;flex-direction:column;min-height:520px}.gallery .ph{position:relative;flex:1;min-height:440px;background-image:var(--bg);background-repeat:no-repeat;touch-action:pan-y}
+.g-nav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:0;background:rgba(20,19,16,.72);color:#fff;font-size:24px;cursor:pointer;display:grid;place-items:center}
+.g-prev{left:10px}.g-next{right:10px}.g-count{position:absolute;left:10px;bottom:10px;background:rgba(20,19,16,.72);color:#fff;font-size:12px;padding:4px 10px;border-radius:999px}
+.g-thumbs{display:flex;gap:8px;padding:10px;overflow-x:auto;background:var(--paper)}.g-thumbs:empty{display:none}
+.g-thumbs button{flex:0 0 54px;height:64px;padding:0;border:2px solid transparent;background:none;cursor:pointer}.g-thumbs button.on{border-color:var(--ink)}
+.g-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:640px){.gallery{min-height:0}.gallery .ph{min-height:380px}}.add-btn{width:100%;margin-top:10px;background:var(--ink);color:var(--paper);border:1px solid var(--ink);padding:12px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;font-family:var(--sans)}
 .m-sizes{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.m-sizes button{border:1px solid var(--line);background:#fff;padding:10px 15px;cursor:pointer;font-family:var(--sans)}.m-sizes button.on{background:var(--ink);color:#fff}
 .qty{display:inline-flex;align-items:center;gap:14px;border:1px solid var(--line);padding:6px 12px}.qty button{border:0;background:none;font-size:20px;cursor:pointer;width:28px}
 .cart-overlay{position:fixed;inset:0;background:rgba(10,10,8,.6);z-index:90;display:none}.cart-overlay.open{display:block}
@@ -231,7 +238,7 @@ footer{background:var(--paper);border-top:1px solid var(--line)}
 </footer>
 <button class="wa-float" id="cart-float" type="button" style="border:0;cursor:pointer;font-family:var(--sans)">Cart (<span id="cart-count2">0</span>)</button>
 
-<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet"><div class="ph" id="m-ph"></div><div class="detail"><button class="close" id="m-close" aria-label="Close">×</button><p class="eyebrow" id="m-cat"></p><h3 id="m-name"></h3><p class="story" id="m-story"></p><p class="note" id="m-note"></p><p class="price" id="m-price" style="font-size:18px">Ask price</p><p class="eyebrow" style="margin-top:18px">Size</p><div class="m-sizes" id="m-sizes"></div><p class="eyebrow">Quantity</p><div style="margin:10px 0 18px"><span class="qty"><button type="button" id="m-minus">−</button><b id="m-qty">1</b><button type="button" id="m-plus">+</button></span></div><button class="btn solid" id="m-add" type="button" style="width:100%;justify-content:center;padding:16px">Add to Cart</button><p style="margin-top:12px;text-align:center"><a class="view" id="m-order" target="_blank" rel="noopener">Order this one on WhatsApp</a></p></div></div></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet"><div class="gallery"><div class="ph" id="m-ph"><button type="button" class="g-nav g-prev" id="m-prev" aria-label="Previous photo">‹</button><button type="button" class="g-nav g-next" id="m-next" aria-label="Next photo">›</button><span class="g-count" id="m-count"></span></div><div class="g-thumbs" id="m-thumbs"></div></div><div class="detail"><button class="close" id="m-close" aria-label="Close">×</button><p class="eyebrow" id="m-cat"></p><h3 id="m-name"></h3><p class="story" id="m-story"></p><p class="note" id="m-note"></p><p class="price" id="m-price" style="font-size:18px">Ask price</p><p class="eyebrow" style="margin-top:18px">Size</p><div class="m-sizes" id="m-sizes"></div><p class="eyebrow">Quantity</p><div style="margin:10px 0 18px"><span class="qty"><button type="button" id="m-minus">−</button><b id="m-qty">1</b><button type="button" id="m-plus">+</button></span></div><button class="btn solid" id="m-add" type="button" style="width:100%;justify-content:center;padding:16px">Add to Cart</button><p style="margin-top:12px;text-align:center"><a class="view" id="m-order" target="_blank" rel="noopener">Order this one on WhatsApp</a></p></div></div></div>
 <div class="cart-overlay" id="cart-overlay"><aside class="cart-drawer" role="dialog" aria-label="Cart"><div class="cart-head"><h3>Your Cart</h3><button id="cart-close" aria-label="Close cart">×</button></div><div class="cart-items" id="cart-items"></div><div class="cart-foot"><div class="total"><span>Total</span><b id="cart-total">₦0</b></div><p id="cart-note" style="font-size:13px;color:var(--muted)"></p><button class="btn solid" id="cart-checkout" type="button">Checkout on WhatsApp</button><button class="btn" id="cart-continue" type="button">Continue shopping</button></div></aside></div>
 <script>
 const WA="2348061166005";
@@ -260,15 +267,28 @@ let pieces=[
 const collections=[];
 const askLink=n=>"https://wa.me/"+WA+"?text="+encodeURIComponent("Hello House of Miller, I want to order: "+n+". Please share price, sizes and colours available.");
 const priceLabel=p=>p.price?("₦"+Number(p.price).toLocaleString()):"Ask price";
+const resolveImg=u=>u&&u.startsWith("products/")?IMG[u.slice(9)]:u;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const card=(p,i)=>`<article class="card reveal in"><div class="ph-wrap" data-view="${i}" role="button" aria-label="View ${esc(p.name)}"><div class="ph" style="background-image:url(${p.image_url});background-size:cover;background-position:center"></div></div><div class="body"><p class="eyebrow">${esc(p.cat)}</p><h4 data-view="${i}" style="cursor:pointer">${esc(p.name)}</h4><div class="row"><span class="price">${priceLabel(p)}</span></div><button class="add-btn" data-add="${i}" type="button">Add to Cart</button></div></article>`;
+const card=(p,i)=>`<article class="card reveal in"><div class="ph-wrap" data-view="${i}" role="button" aria-label="View ${esc(p.name)}"><div class="ph" style="background-image:url(${p.image_url});background-size:cover;background-position:center"></div>${p.images&&p.images.length>1?`<span class="photo-count">${p.images.length} photos</span>`:""}</div><div class="body"><p class="eyebrow">${esc(p.cat)}</p><h4 data-view="${i}" style="cursor:pointer">${esc(p.name)}</h4><div class="row"><span class="price">${priceLabel(p)}</span></div><button class="add-btn" data-add="${i}" type="button">Add to Cart</button></div></article>`;
 const grid=document.getElementById("grid"),chips=document.getElementById("chips");
 let cats=["All",...new Set(pieces.map(p=>p.cat))];
 let active="All";
-let mPiece=null,mSize="M",mQty=1;
+let mPiece=null,mSize="M",mQty=1,mImages=[],mIndex=0;
 const sizeList=p=>{const s=String(p.sizes||"S,M,L,XL,XXL").split(",").map(x=>x.trim()).filter(Boolean);return s.length?s:["S","M","L","XL","XXL"]};
+function renderGallery(){const mph=document.getElementById("m-ph");const src=mImages[mIndex];
+mph.style.backgroundImage=src?`url(${src})`:"";mph.style.backgroundSize="cover";mph.style.backgroundPosition="center";
+const many=mImages.length>1;document.getElementById("m-prev").style.display=many?"grid":"none";document.getElementById("m-next").style.display=many?"grid":"none";
+document.getElementById("m-count").textContent=many?(mIndex+1)+" / "+mImages.length:"";document.getElementById("m-count").style.display=many?"block":"none";
+const th=document.getElementById("m-thumbs");th.innerHTML=many?mImages.map((u,i)=>`<button type="button" data-g="${i}" class="${i===mIndex?"on":""}" aria-label="Photo ${i+1}"><img src="${u}" alt=""></button>`).join(""):"";
+th.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{mIndex=+b.dataset.g;renderGallery()})}
+function stepGallery(d){if(mImages.length<2)return;mIndex=(mIndex+d+mImages.length)%mImages.length;renderGallery()}
+document.getElementById("m-prev").onclick=e=>{e.stopPropagation();stepGallery(-1)};
+document.getElementById("m-next").onclick=e=>{e.stopPropagation();stepGallery(1)};
+let touchX=null;const mphEl=document.getElementById("m-ph");
+mphEl.addEventListener("touchstart",e=>{touchX=e.touches[0].clientX},{passive:true});
+mphEl.addEventListener("touchend",e=>{if(touchX===null)return;const dx=e.changedTouches[0].clientX-touchX;touchX=null;if(Math.abs(dx)>40)stepGallery(dx<0?1:-1)},{passive:true});
 function openProduct(p){mPiece=p;const ss=sizeList(p);mSize=ss.includes("M")?"M":ss[0];mQty=1;document.getElementById("m-qty").textContent=1;
-const mph=document.getElementById("m-ph");mph.style.backgroundImage=p.image_url?`url(${p.image_url})`:"";mph.style.backgroundSize="cover";mph.style.backgroundPosition="center";
+mImages=(p.images&&p.images.length?p.images:[p.image_url]).filter(Boolean);mIndex=0;renderGallery();
 document.getElementById("m-cat").textContent=p.edition?"Special Edition":p.cat;document.getElementById("m-name").textContent=p.name;
 document.getElementById("m-story").textContent=p.story||"";document.getElementById("m-note").textContent=p.note||"";
 document.getElementById("m-price").textContent=priceLabel(p);document.getElementById("m-order").href=askLink(p.name);
@@ -310,7 +330,7 @@ function render(){
  chips.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{active=b.dataset.c;render()});
 }
 render();
-fetch(SB+"/rest/v1/hom_products?select=*&order=sort_order.asc,created_at.desc",{headers:{apikey:ANON,Authorization:"Bearer "+ANON}}).then(r=>r.json()).then(rows=>{if(Array.isArray(rows)&&rows.length){pieces=rows.map(r=>({name:r.name,cat:r.category,note:r.note||"",story:r.story||"",edition:r.edition,price:r.price_ngn,pos:r.pos,size:r.size,image_url:(r.image_url&&r.image_url.startsWith("products/")?IMG[r.image_url.slice(9)]:r.image_url),sizes:r.sizes}));cats=["All",...new Set(pieces.map(p=>p.cat))];render();renderCart();pieceSel.innerHTML=[...pieces,...collections].map(p=>`<option>${p.name}</option>`).join("")}}).catch(()=>{});
+fetch(SB+"/rest/v1/hom_products?select=*&order=sort_order.asc,created_at.desc",{headers:{apikey:ANON,Authorization:"Bearer "+ANON}}).then(r=>r.json()).then(rows=>{if(Array.isArray(rows)&&rows.length){pieces=rows.map(r=>({name:r.name,cat:r.category,note:r.note||"",story:r.story||"",edition:r.edition,price:r.price_ngn,pos:r.pos,size:r.size,image_url:resolveImg(r.image_url),images:(()=>{const arr=(Array.isArray(r.image_urls)?r.image_urls:[]).map(resolveImg).filter(Boolean);const main=resolveImg(r.image_url);return [...new Set([main,...arr].filter(Boolean))]})(),sizes:r.sizes}));cats=["All",...new Set(pieces.map(p=>p.cat))];render();renderCart();pieceSel.innerHTML=[...pieces,...collections].map(p=>`<option>${p.name}</option>`).join("")}}).catch(()=>{});
 const pieceSel=document.getElementById("piece");
 pieceSel.innerHTML=[...pieces,...collections].map(p=>`<option>${p.name}</option>`).join("");
 let size="L";
